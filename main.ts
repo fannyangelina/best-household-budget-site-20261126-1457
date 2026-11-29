@@ -13,9 +13,14 @@ const repoRoot = dirname(fileURLToPath(import.meta.url));
 const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 
 // The output directory is rebuilt from scratch every run, so a second run
-// writes exactly the same bytes as the first.
-rmSync(outDir, { recursive: true, force: true });
+// writes exactly the same bytes as the first. Only its CONTENTS are
+// removed, never the directory itself: on the grader /output can be a
+// mount the entry's user may write into but not remove, and removing it
+// fails the run with EPERM (reproduced locally as user 65534).
 mkdirSync(outDir, { recursive: true });
+for (const entry of readdirSync(outDir)) {
+  rmSync(join(outDir, entry), { recursive: true, force: true });
+}
 
 for (const name of ["app", "screenshots"]) {
   const src = join(repoRoot, name);
